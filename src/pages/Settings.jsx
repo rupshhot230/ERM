@@ -1,9 +1,41 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Settings as SettingsIcon, Bell, Lock, User, Palette } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
+import api from '../api/api';
 
 const Settings = () => {
   const { isDarkMode, toggleTheme } = useTheme();
+  const [companyName, setCompanyName] = useState('ERM Solutions Inc.');
+  const [supportEmail, setSupportEmail] = useState('support@erm.com');
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        const res = await api.get('/settings');
+        if (res.data.success && res.data.data) {
+          setCompanyName(res.data.data.companyName || 'ERM Solutions Inc.');
+          setSupportEmail(res.data.data.supportEmail || 'support@erm.com');
+        }
+      } catch (err) {
+        console.error('Error fetching settings:', err);
+      }
+    };
+    fetchSettings();
+  }, []);
+
+  const handleSave = async () => {
+    setMessage('');
+    try {
+      const res = await api.put('/settings', { companyName, supportEmail, isDarkMode });
+      if (res.data.success) {
+        setMessage('Settings saved successfully!');
+      }
+    } catch (err) {
+      console.error('Error saving settings:', err);
+      setMessage('Failed to save settings.');
+    }
+  };
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -11,6 +43,12 @@ const Settings = () => {
         <h1 className="text-2xl font-bold font-poppins text-primary dark:text-white">Settings</h1>
         <p className="text-light-muted dark:text-dark-muted text-sm mt-1">Manage your system preferences and configurations.</p>
       </div>
+
+      {message && (
+        <div className="mb-4 p-3 bg-green-100 dark:bg-green-900/30 text-success rounded-md text-sm">
+          {message}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Settings Navigation */}
@@ -58,14 +96,24 @@ const Settings = () => {
             <div className="space-y-4">
               <div>
                 <label className="label">Company Name</label>
-                <input type="text" className="input-field" defaultValue="ERM Solutions Inc." />
+                <input 
+                  type="text" 
+                  className="input-field" 
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)} 
+                />
               </div>
               <div>
                 <label className="label">Support Email</label>
-                <input type="email" className="input-field" defaultValue="support@erm.com" />
+                <input 
+                  type="email" 
+                  className="input-field" 
+                  value={supportEmail}
+                  onChange={(e) => setSupportEmail(e.target.value)} 
+                />
               </div>
               <div className="pt-2">
-                <button className="btn-primary">Save Changes</button>
+                <button onClick={handleSave} className="btn-primary">Save Changes</button>
               </div>
             </div>
           </div>

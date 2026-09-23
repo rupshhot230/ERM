@@ -1,24 +1,40 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Users, UserCheck, UserMinus, CalendarOff, Search, Download } from 'lucide-react';
+import api from '../../api/api';
 
 const AttendanceDashboard = () => {
-  // Dummy Data
-  const stats = [
-    { title: 'Total Employees', value: '156', icon: <Users size={24} className="text-primary" />, bg: 'bg-blue-100 dark:bg-blue-900/30' },
-    { title: 'Present Today', value: '142', icon: <UserCheck size={24} className="text-success" />, bg: 'bg-green-100 dark:bg-green-900/30' },
-    { title: 'Absent Today', value: '8', icon: <UserMinus size={24} className="text-danger" />, bg: 'bg-red-100 dark:bg-red-900/30' },
-    { title: 'On Leave', value: '6', icon: <CalendarOff size={24} className="text-warning" />, bg: 'bg-yellow-100 dark:bg-yellow-900/30' }
-  ];
-
-  const attendanceData = [
-    { id: 1, name: 'John Doe', department: 'Engineering', checkIn: '08:55 AM', checkOut: '06:10 PM', hours: '9h 15m', status: 'Present' },
-    { id: 2, name: 'Jane Smith', department: 'Sales', checkIn: '09:05 AM', checkOut: '05:45 PM', hours: '8h 40m', status: 'Present' },
-    { id: 3, name: 'Michael Johnson', department: 'HR', checkIn: '-', checkOut: '-', hours: '-', status: 'On Leave' },
-    { id: 4, name: 'Emily Davis', department: 'Marketing', checkIn: '09:30 AM', checkOut: '-', hours: '-', status: 'Late' },
-    { id: 5, name: 'David Wilson', department: 'Engineering', checkIn: '-', checkOut: '-', hours: '-', status: 'Absent' },
-  ];
-
+  const [attendanceData, setAttendanceData] = useState([]);
+  const [statsObj, setStatsObj] = useState({
+    totalEmployees: '156',
+    presentToday: '142',
+    absentToday: '8',
+    onLeave: '6'
+  });
   const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    const fetchAttendance = async () => {
+      try {
+        const res = await api.get('/attendance');
+        if (res.data.success) {
+          setAttendanceData(res.data.data);
+          if (res.data.stats) {
+            setStatsObj(res.data.stats);
+          }
+        }
+      } catch (err) {
+        console.error('Error fetching attendance:', err);
+      }
+    };
+    fetchAttendance();
+  }, []);
+
+  const stats = [
+    { title: 'Total Employees', value: String(statsObj.totalEmployees || 0), icon: <Users size={24} className="text-primary" />, bg: 'bg-blue-100 dark:bg-blue-900/30' },
+    { title: 'Present Today', value: String(statsObj.presentToday || 0), icon: <UserCheck size={24} className="text-success" />, bg: 'bg-green-100 dark:bg-green-900/30' },
+    { title: 'Absent Today', value: String(statsObj.absentToday || 0), icon: <UserMinus size={24} className="text-danger" />, bg: 'bg-red-100 dark:bg-red-900/30' },
+    { title: 'On Leave', value: String(statsObj.onLeave || 0), icon: <CalendarOff size={24} className="text-warning" />, bg: 'bg-yellow-100 dark:bg-yellow-900/30' }
+  ];
 
   return (
     <div>

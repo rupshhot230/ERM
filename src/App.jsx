@@ -102,6 +102,7 @@ function App() {
         <Route path="whatsapp" element={<WhatsApp />} />
         <Route path="calls" element={<CallDashboard />} />
         <Route path="recordings" element={<Recordings />} />
+        <Route path="calls/recordings" element={<Recordings />} />
         <Route path="payroll" element={<PayrollList />} />
         <Route path="reports" element={<Reports />} />
 

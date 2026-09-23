@@ -1,16 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Play, Download, Trash, Pause, Calendar, Clock } from 'lucide-react';
+import api from '../../api/api';
 
 const Recordings = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [playingId, setPlayingId] = useState(null);
+  const [recordings, setRecordings] = useState([]);
 
-  const recordings = [
-    { id: 'REC-001', customer: 'Acme Corp', phone: '+1 555-0100', employee: 'Jane Doe', duration: '04:23', date: '2026-06-16 10:30 AM' },
-    { id: 'REC-002', customer: 'Globex Inc', phone: '+1 555-0101', employee: 'Mike Ross', duration: '12:45', date: '2026-06-15 02:15 PM' },
-    { id: 'REC-003', customer: 'Unknown', phone: '+1 555-0199', employee: 'Jane Doe', duration: '01:10', date: '2026-06-15 11:00 AM' },
-    { id: 'REC-004', customer: 'Wayne Ent', phone: '+1 555-0103', employee: 'Sarah Connor', duration: '08:50', date: '2026-06-14 09:45 AM' },
-  ];
+  useEffect(() => {
+    const fetchRecordings = async () => {
+      try {
+        const res = await api.get('/recordings');
+        if (res.data.success) {
+          setRecordings(res.data.data);
+        }
+      } catch (err) {
+        console.error('Error fetching recordings:', err);
+      }
+    };
+    fetchRecordings();
+  }, []);
 
   const handlePlayToggle = (id) => {
     if (playingId === id) setPlayingId(null);

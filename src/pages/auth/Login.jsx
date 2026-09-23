@@ -1,44 +1,68 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, LogIn } from 'lucide-react';
+import { User, Lock, LogIn } from 'lucide-react';
+import api from '../../api/api';
 
 const Login = () => {
   const { register, handleSubmit, formState: { errors } } = useForm();
   const navigate = useNavigate();
 
-  const onSubmit = (data) => {
-    console.log(data);
-    // Dummy login action:
-    localStorage.setItem('erm-token', 'dummy-token');
-    navigate('/dashboard');
+  const [authError, setAuthError] = React.useState('');
+  const [loading, setLoading] = React.useState(false);
+
+  const onSubmit = async (data) => {
+    setAuthError('');
+    setLoading(true);
+    try {
+      const response = await api.post('/auth/login', {
+        identifier: data.identifier,
+        password: data.password
+      });
+      if (response.data.success && response.data.data.token) {
+        localStorage.setItem('erm-token', response.data.data.token);
+        localStorage.setItem('erm-user', JSON.stringify(response.data.data));
+        navigate('/dashboard');
+      } else {
+        setAuthError(response.data.message || 'Login failed');
+      }
+    } catch (err) {
+      setAuthError(err.response?.data?.message || 'Invalid Email/Employee ID or password');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="card p-8">
       <div className="text-center mb-8">
         <h1 className="text-2xl font-bold font-poppins text-primary dark:text-white mb-2">Welcome Back</h1>
-        <p className="text-light-muted dark:text-dark-muted">Sign in to your ERM account</p>
+        <p className="text-light-muted dark:text-dark-muted">Sign in with your Email or Employee ID</p>
       </div>
+
+      {authError && (
+        <div className="mb-4 p-3 bg-red-100 dark:bg-red-900/30 text-danger rounded-md text-sm text-center">
+          {authError}
+        </div>
+      )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <div>
-          <label className="label">Email Address</label>
+          <label className="label">Email Address or Employee ID</label>
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Mail className="h-5 w-5 text-gray-400" />
+              <User className="h-5 w-5 text-gray-400" />
             </div>
             <input
-              type="email"
-              className={`input-field pl-10 ${errors.email ? 'border-danger focus:ring-danger' : ''}`}
-              placeholder="you@company.com"
-              {...register('email', { 
-                required: 'Email is required',
-                pattern: { value: /^\S+@\S+$/i, message: 'Invalid email address' }
+              type="text"
+              className={`input-field pl-10 ${errors.identifier ? 'border-danger focus:ring-danger' : ''}`}
+              placeholder="e.g. admin@company.com or EMP001"
+              {...register('identifier', { 
+                required: 'Email or Employee ID is required'
               })}
             />
           </div>
-          {errors.email && <span className="text-xs text-danger mt-1">{errors.email.message}</span>}
+          {errors.identifier && <span className="text-xs text-danger mt-1">{errors.identifier.message}</span>}
         </div>
 
         <div>

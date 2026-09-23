@@ -1,23 +1,47 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Edit, Mail, Phone, MapPin, Building, Briefcase } from 'lucide-react';
+import api from '../../api/api';
 
 const EmployeeProfile = () => {
   const { id } = useParams();
   const [activeTab, setActiveTab] = useState('personal');
-
-  // Dummy employee data
-  const employee = {
+  const [employee, setEmployee] = useState({
     id: id || 'EMP001',
-    name: 'John Doe',
-    email: 'john.doe@company.com',
-    mobile: '+1 (555) 123-4567',
-    department: 'Engineering',
-    designation: 'Senior Frontend Developer',
-    branch: 'New York HQ',
+    name: 'Loading...',
+    email: '...',
+    mobile: '...',
+    department: '...',
+    designation: '...',
+    branch: '...',
     status: 'Active',
-    joinDate: '15 Jan 2022',
-  };
+    joinDate: 'Recent',
+  });
+
+  useEffect(() => {
+    const fetchEmployee = async () => {
+      try {
+        const res = await api.get(`/employees/${id}`);
+        if (res.data.success && res.data.data) {
+          const emp = res.data.data;
+          setEmployee({
+            id: emp.employeeId || emp._id,
+            name: emp.name || `${emp.firstName || ''} ${emp.lastName || ''}`,
+            email: emp.email,
+            mobile: emp.mobile,
+            department: emp.department,
+            designation: emp.designation || 'Staff',
+            branch: emp.branch,
+            status: emp.status || 'Active',
+            joinDate: emp.createdAt ? new Date(emp.createdAt).toLocaleDateString() : 'Recent'
+          });
+        }
+      } catch (err) {
+        console.error('Error fetching employee profile:', err);
+      }
+    };
+    if (id) fetchEmployee();
+  }, [id]);
 
   const tabs = [
     { id: 'personal', label: 'Personal Details' },

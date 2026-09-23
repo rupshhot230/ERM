@@ -1,15 +1,26 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ArrowLeft, Save, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import api from '../../api/api';
 
 const AddLead = () => {
   const { register, handleSubmit, formState: { errors } } = useForm();
   const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
 
-  const onSubmit = (data) => {
-    console.log(data);
-    navigate('/leads/list');
+  const onSubmit = async (data) => {
+    setLoading(true);
+    try {
+      const res = await api.post('/leads', data);
+      if (res.data.success) {
+        navigate('/leads/list');
+      }
+    } catch (err) {
+      console.error('Error adding lead:', err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

@@ -9,10 +9,26 @@ const Header = ({ toggleSidebar }) => {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const navigate = useNavigate();
 
+  const currentUser = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('erm-user') || '{}');
+    } catch {
+      return {};
+    }
+  })();
+
   const handleLogout = () => {
     localStorage.removeItem('erm-token');
+    localStorage.removeItem('erm-user');
     navigate('/login');
   };
+
+  const userName = currentUser.name || 'Admin User';
+  const userRole = currentUser.role || 'SuperAdmin';
+  const userSubtext = currentUser.employeeId 
+    ? `[${currentUser.employeeId}] ${currentUser.email || ''}`
+    : (currentUser.email || 'admin@company.com');
+  const userAvatar = currentUser.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(userName)}&background=2563EB&color=fff`;
 
   return (
     <header className="h-16 bg-white dark:bg-dark-surface border-b border-light-border dark:border-dark-border flex items-center justify-between px-4 lg:px-6 transition-colors duration-200 sticky top-0 z-40">
@@ -54,13 +70,16 @@ const Header = ({ toggleSidebar }) => {
         <div className="relative">
           <button 
             onClick={() => setShowProfileMenu(!showProfileMenu)}
-            className="flex items-center focus:outline-none"
+            className="flex items-center gap-2 focus:outline-none p-1 rounded-full hover:bg-gray-100 dark:hover:bg-dark-border transition-colors"
           >
             <img 
               className="h-8 w-8 rounded-full object-cover border-2 border-secondary" 
-              src="https://ui-avatars.com/api/?name=Admin+User&background=2563EB&color=fff" 
-              alt="User avatar" 
+              src={userAvatar} 
+              alt={userName} 
             />
+            <span className="hidden md:block text-xs font-semibold text-primary dark:text-white">
+              {userName}
+            </span>
           </button>
 
           {showProfileMenu && (
@@ -69,14 +88,16 @@ const Header = ({ toggleSidebar }) => {
                 className="fixed inset-0 z-40" 
                 onClick={() => setShowProfileMenu(false)}
               ></div>
-              <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-dark-surface rounded-md shadow-lg py-1 border border-light-border dark:border-dark-border z-50">
+              <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-dark-surface rounded-md shadow-lg py-1 border border-light-border dark:border-dark-border z-50">
                 <div className="px-4 py-2 border-b border-light-border dark:border-dark-border">
-                  <p className="text-sm font-medium text-light-text dark:text-dark-text">Admin User</p>
-                  <p className="text-xs text-light-muted dark:text-dark-muted truncate">admin@company.com</p>
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="text-sm font-medium text-light-text dark:text-dark-text truncate">{userName}</p>
+                    <span className="text-[10px] bg-secondary/10 text-secondary font-semibold px-2 py-0.5 rounded-full">
+                      {userRole}
+                    </span>
+                  </div>
+                  <p className="text-xs text-light-muted dark:text-dark-muted truncate">{userSubtext}</p>
                 </div>
-                <a href="#" className="flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-dark-border">
-                  <User size={16} className="mr-2" /> Profile
-                </a>
                 <button 
                   onClick={handleLogout}
                   className="flex w-full items-center px-4 py-2 text-sm text-danger hover:bg-red-50 dark:hover:bg-red-900/10"

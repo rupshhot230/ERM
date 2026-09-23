@@ -1,17 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Filter, Eye, Edit, Repeat, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import api from '../../api/api';
 
 const LeadList = () => {
-  const [leads] = useState([
-    { id: 'LD001', name: 'Acme Corp', contact: 'John Smith', mobile: '+1 555-0100', source: 'Website', assignedTo: 'Jane Doe', status: 'New' },
-    { id: 'LD002', name: 'Globex Inc', contact: 'Mary Johnson', mobile: '+1 555-0101', source: 'Referral', assignedTo: 'Mike Ross', status: 'Contacted' },
-    { id: 'LD003', name: 'Stark Ind', contact: 'Tony Stark', mobile: '+1 555-0102', source: 'LinkedIn', assignedTo: 'Jane Doe', status: 'Qualified' },
-    { id: 'LD004', name: 'Wayne Ent', contact: 'Bruce Wayne', mobile: '+1 555-0103', source: 'Cold Call', assignedTo: 'Sarah Connor', status: 'Won' },
-    { id: 'LD005', name: 'Cyberdyne', contact: 'Miles Dyson', mobile: '+1 555-0104', source: 'Website', assignedTo: 'John Connor', status: 'Lost' },
-  ]);
-
+  const [leads, setLeads] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    const fetchLeads = async () => {
+      try {
+        const res = await api.get('/leads');
+        if (res.data.success) {
+          setLeads(res.data.data);
+        }
+      } catch (err) {
+        console.error('Error fetching leads:', err);
+      }
+    };
+    fetchLeads();
+  }, []);
 
   const getStatusColor = (status) => {
     switch(status) {

@@ -1,23 +1,48 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Plus, Filter, MoreVertical, Edit, Trash, Eye, Download } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import api from '../../api/api';
 
 const EmployeeList = () => {
-  // Dummy data
-  const [employees, setEmployees] = useState([
-    { id: 'EMP001', name: 'John Doe', email: 'john@company.com', department: 'Engineering', branch: 'New York', status: 'Active' },
-    { id: 'EMP002', name: 'Jane Smith', email: 'jane@company.com', department: 'Sales', branch: 'London', status: 'Active' },
-    { id: 'EMP003', name: 'Michael Johnson', email: 'michael@company.com', department: 'HR', branch: 'New York', status: 'On Leave' },
-    { id: 'EMP004', name: 'Emily Davis', email: 'emily@company.com', department: 'Marketing', branch: 'Sydney', status: 'Inactive' },
-    { id: 'EMP005', name: 'David Wilson', email: 'david@company.com', department: 'Engineering', branch: 'London', status: 'Active' },
-  ]);
-
+  const [employees, setEmployees] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const filteredEmployees = employees.filter(emp => 
-    emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    emp.id.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const fetchEmployees = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get('/employees');
+      if (res.data.success) {
+        setEmployees(res.data.data);
+      }
+    } catch (err) {
+      console.error('Error fetching employees:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
+
+  const handleDelete = async (id) => {
+    if (window.confirm('Are you sure you want to delete this employee?')) {
+      try {
+        await api.delete(`/employees/${id}`);
+        fetchEmployees();
+      } catch (err) {
+        console.error('Error deleting employee:', err);
+      }
+    }
+  };
+
+  const filteredEmployees = employees.filter(emp => {
+    const name = emp.name || `${emp.firstName || ''} ${emp.lastName || ''}`;
+    const empId = emp.employeeId || emp._id || '';
+    return name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+           empId.toLowerCase().includes(searchTerm.toLowerCase());
+  });
 
   return (
     <div>
@@ -72,46 +97,48 @@ const EmployeeList = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredEmployees.map((emp) => (
-                <tr key={emp.id} className="border-b dark:border-dark-border hover:bg-gray-50 dark:hover:bg-dark-bg/50 transition-colors">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center">
-                      <div className="h-8 w-8 rounded-full bg-secondary/10 text-secondary flex items-center justify-center font-bold mr-3">
-                        {emp.name.charAt(0)}
+              {filteredEmployees.map((emp) => {
+                const id = emp._id || emp.employeeId;
+                const empCode = emp.employeeId || emp._id;
+                const displayName = emp.name || `${emp.firstName || ''} ${emp.lastName || ''}`;
+                return (
+                  <tr key={id} className="border-b dark:border-dark-border hover:bg-gray-50 dark:hover:bg-dark-bg/50 transition-colors">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center">
+                        <div className="h-8 w-8 rounded-full bg-secondary/10 text-secondary flex items-center justify-center font-bold mr-3">
+                          {displayName ? displayName.charAt(0) : 'E'}
+                        </div>
+                        <div>
+                          <div className="font-medium text-primary dark:text-white">{displayName}</div>
+                          <div className="text-xs text-light-muted dark:text-dark-muted">{emp.email}</div>
+                        </div>
                       </div>
-                      <div>
-                        <div className="font-medium text-primary dark:text-white">{emp.name}</div>
-                        <div className="text-xs text-light-muted dark:text-dark-muted">{emp.email}</div>
+                    </td>
+                    <td className="px-6 py-4">{empCode}</td>
+                    <td className="px-6 py-4">{emp.department}</td>
+                    <td className="px-6 py-4">{emp.branch}</td>
+                    <td className="px-6 py-4">
+                      <span className={`text-xs px-2.5 py-1 rounded-full ${
+                        emp.status === 'Active' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
+                        emp.status === 'On Leave' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400' :
+                        'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
+                      }`}>
+                        {emp.status}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex justify-end gap-2">
+                        <Link to={`/employees/${id}`} className="text-light-muted hover:text-secondary transition-colors p-1">
+                          <Eye size={18} />
+                        </Link>
+                        <button onClick={() => handleDelete(id)} className="text-light-muted hover:text-danger transition-colors p-1">
+                          <Trash size={18} />
+                        </button>
                       </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">{emp.id}</td>
-                  <td className="px-6 py-4">{emp.department}</td>
-                  <td className="px-6 py-4">{emp.branch}</td>
-                  <td className="px-6 py-4">
-                    <span className={`text-xs px-2.5 py-1 rounded-full ${
-                      emp.status === 'Active' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
-                      emp.status === 'On Leave' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400' :
-                      'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
-                    }`}>
-                      {emp.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <div className="flex justify-end gap-2">
-                      <Link to={`/employees/${emp.id}`} className="text-light-muted hover:text-secondary transition-colors p-1">
-                        <Eye size={18} />
-                      </Link>
-                      <button className="text-light-muted hover:text-blue-500 transition-colors p-1">
-                        <Edit size={18} />
-                      </button>
-                      <button className="text-light-muted hover:text-danger transition-colors p-1">
-                        <Trash size={18} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                  </tr>
+                );
+              })}
               {filteredEmployees.length === 0 && (
                 <tr>
                   <td colSpan="6" className="px-6 py-8 text-center text-light-muted dark:text-dark-muted">
